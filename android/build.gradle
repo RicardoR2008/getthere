@@ -1,0 +1,5 @@
+// Top-level build file. Versions match the toolchain already cached on this PC (same as FareLens / Jewel Clipper).
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+    id 'org.jetbrains.kotlin.android' version '2.1.0' apply false
+}

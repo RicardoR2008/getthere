@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Set up widget</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/widget.css">
+</head>
+<body class="setup">
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10h12M9 20.5 7.5 22M15 20.5l1.5 1.5M9.5 13.8h.01M14.5 13.8h.01"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v2.5M16 18v2.5M8 14.5h.01M16 14.5h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.9 6.4.7-4.8 4.4 1.4 6.4L12 17.1l-5.8 3.3 1.4-6.4-4.8-4.4 6.4-.7L12 3Z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="1.9"/><path d="M12.4 8.2 11 14l-2.6 6.5M11 14l3.2 2.6.9 3.9M8.6 11.2l3.8-3 3.9 2.6"/></symbol>
+  </svg>
+
+  <header class="setup-head">
+    <button class="icon-btn" id="cancel" aria-label="Cancel"><svg><use href="#i-x"/></svg></button>
+    <div class="grow">
+      <h1 id="title">Set up widget</h1>
+      <p id="subtitle"></p>
+    </div>
+  </header>
+
+  <main class="setup-body">
+    <section class="preview-wrap">
+      <div class="preview" id="preview"><span class="hint">Pick a stop to see your widget</span></div>
+      <p class="preview-note" id="preview-note"></p>
+    </section>
+
+    <section class="step" id="step-trip">
+      <h2><b></b>Start from a trip <span class="optional">optional</span></h2>
+      <p class="step-help">Enter where you start and where you're going, pick the route you take, and the steps below fill in.</p>
+      <div id="saved-trips"></div>
+      <div class="pf">
+        <label class="pf-label" for="t-from">From</label>
+        <div class="pf-box"><input id="t-from" type="search" placeholder="Address, place or stop" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>
+        <div class="pf-list" id="t-from-list" hidden></div>
+      </div>
+      <div class="pf">
+        <label class="pf-label" for="t-to">To</label>
+        <div class="pf-box"><input id="t-to" type="search" placeholder="Address, place or stop" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
+        <div class="pf-list" id="t-to-list" hidden></div>
+      </div>
+      <button class="btn" id="t-go">Find routes</button>
+      <div id="t-out"></div>
+    </section>
+
+    <section class="step">
+      <h2><b></b>Train or bus</h2>
+      <div class="seg two" id="kind">
+        <button data-kind="train" class="on" aria-pressed="true"><svg><use href="#i-train"/></svg>'L' train</button>
+        <button data-kind="bus" aria-pressed="false"><svg><use href="#i-bus"/></svg>Bus</button>
+      </div>
+      <div class="keybox" id="keybox" hidden>
+        <p>Buses need a free key from CTA. Settings in the GetThere app explains how to get one.</p>
+        <label class="row-label" for="buskey">Bus Tracker key</label>
+        <div class="in-row"><input id="buskey" placeholder="Paste key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary small" id="savekey">Save</button></div>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2><b></b>Where you get on</h2>
+      <div class="picked" id="picked" hidden></div>
+      <div id="finder">
+        <label class="row-label" for="q" id="q-label">Station name</label>
+        <div class="field-search">
+          <svg><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Search stations" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </div>
+        <button class="linkish near" id="near"><svg><use href="#i-locate"/></svg>Stops near me</button>
+        <div class="list" id="found"></div>
+      </div>
+    </section>
+
+    <section class="step" id="step-dir" hidden>
+      <h2><b></b>Which way are you going?</h2>
+      <div class="list" id="dirs"></div>
+    </section>
+
+    <section class="step" id="step-off" hidden>
+      <h2><b></b>Where you get off <span class="optional">optional</span></h2>
+      <div class="list" id="offs"></div>
+    </section>
+
+    <section class="step" id="step-note">
+      <h2><b></b>Note <span class="optional">optional</span></h2>
+      <label class="row-label" for="note">Your note, shown on the widget</label>
+      <div class="pf-box"><input id="note" maxlength="60" placeholder="Trip from work to home" autocomplete="off"></div>
+    </section>
+
+    <section class="step">
+      <h2><b></b>Look</h2>
+      <div class="row-label">Colors</div>
+      <div class="seg" id="theme">
+        <button data-theme="auto" class="on" aria-pressed="true">Auto</button>
+        <button data-theme="dark" aria-pressed="false">Dark</button>
+        <button data-theme="light" aria-pressed="false">Light</button>
+      </div>
+      <div class="row-label">Tapping the widget opens</div>
+      <div class="seg two" id="tap">
+        <button data-tap="transit" class="on" aria-pressed="true">Transit app</button>
+        <button data-tap="app" aria-pressed="false">GetThere map</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="setup-foot">
+    <p class="save-why" id="save-why">Pick your stop first.</p>
+    <button class="btn primary big" id="save" disabled aria-describedby="save-why">Add widget</button>
+  </footer>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="js/widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget that hasn't been set up yet: tapping it opens the setup screen. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:padding="14dp">
+
+    <TextView
+        android:id="@+id/message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:drawableTop="@drawable/ic_logo_small"
+        android:drawablePadding="6dp"
+        android:fontFamily="sans-serif-condensed"
+        android:gravity="center"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</FrameLayout>

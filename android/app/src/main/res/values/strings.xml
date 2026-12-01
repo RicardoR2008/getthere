@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GetThere</string>
+
+    <string name="widget_approach_label">Train approaching</string>
+    <string name="widget_approach_desc">Watch your train or bus come down the line to your stop, with a live countdown.</string>
+    <string name="widget_countdown_label">Countdown</string>
+    <string name="widget_countdown_desc">The next train or bus at your stop, in big numbers.</string>
+    <string name="widget_setup">Tap to choose your stop</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_setup_title">Set up widget</string>
+</resources>

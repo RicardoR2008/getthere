@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The GetThere mark: a line coming in level, turning 45 degrees like a transit diagram, and ending at your stop.
+     Drawn on the logo's 32-unit grid with one 3-unit stroke for the line and the ring (same as the in-app logo).
+     Scaled 1.95x into the middle of the 108dp adaptive canvas: the mark's bounds (x 4-29.2, y 7.8-24.5, centre
+     16.6,16.15) become 49dp wide, about 68% of the 72dp visible tile, and stay inside the 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.95"
+        android:scaleY="1.95"
+        android:translateX="21.63"
+        android:translateY="22.51">
+        <path
+            android:pathData="M5.5,23 L14,23 L21.2,15.8"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="square"
+            android:strokeLineJoin="miter"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M19.3,13.5 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0 Z"
+            android:fillColor="#FF121212"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3" />
+    </group>
+</vector>

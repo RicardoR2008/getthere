@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Must match the page background in web/css/app.css so nothing flashes before the page paints. -->
+    <color name="window_bg">#EFEEEA</color>
+    <color name="accent">#121212</color>
+</resources>

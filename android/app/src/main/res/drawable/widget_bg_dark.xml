@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Must match Theme.card (dark) in widget/Track.kt: the drawn picture uses it around each vehicle. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF161618" />
+    <corners android:radius="16dp" />
+</shape>

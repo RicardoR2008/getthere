@@ -1,0 +1,19 @@
+# Installable builds stay out of Git (build-apk.ps1 writes GetThere.apk next to this file)
+*.apk
+
+# Signing secrets: never commit these
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore
+
+# Build output and machine-specific settings
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+node_modules/
+
+# Local tool settings
+.claude/
