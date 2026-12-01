@@ -127,6 +127,35 @@ export function normalizePlan(json, data = null) {
   return list;
 }
 
+// ---- saved routes -------------------------------------------------------------------------------------------------
+/**
+ * A route to keep (Saved tab, widget setup): its rides and walks, without the map line or one day's clock times.
+ * Each CTA ride keeps its 'L' station or Bus Tracker stop at both ends, so a widget can be made from it later.
+ */
+export function compactRoute(it) {
+  const end = p => ({ name: p.name || null, station: p.station || null, stop: p.stop || null });
+  return {
+    key: it.key,
+    seconds: it.seconds,
+    legs: it.legs.map(l => ({ kind: l.kind, route: l.route, name: l.name, color: l.color, headsign: l.headsign,
+      from: end(l.from), to: end(l.to), seconds: l.seconds, meters: Math.round(l.meters), stops: l.stops })),
+  };
+}
+
+/** The CTA rides of a saved route: the ones a widget can show. */
+export const ctaRides = route => ((route && route.legs) || []).filter(l => (l.kind === 'train' && l.from.station) || (l.kind === 'bus' && l.from.stop));
+
+/** A saved route in words: "Red Line, Jackson to Addison"; "60 bus, then Red Line, Washington & Franklin to Addison". */
+export function routeText(route) {
+  const rides = ((route && route.legs) || []).filter(l => l.kind !== 'walk');
+  if (!rides.length) return 'Walk the whole way';
+  const names = rides.map(r => (r.kind === 'train' ? `${LINE_NAMES[r.route]} Line` : r.kind === 'bus' ? `${r.route} bus` : r.name)).join(', then ');
+  // an 'L' station's line in brackets ("Jackson (Red)") repeats what the line's name already says
+  const place = (r, p) => (r.kind === 'train' ? String(p.name || '').replace(/\s*\([^)]*\)\s*$/, '') : p.name || '');
+  const a = place(rides[0], rides[0].from), b = place(rides[rides.length - 1], rides[rides.length - 1].to);
+  return a && b ? `${names}, ${a} to ${b}` : names;
+}
+
 // The Loop's stations: trains "to Loop" go round it and end their trip there.
 const LOOP = new Set([40380, 41700, 40680, 40850, 40160, 40040, 40730]);
 const graphs = new WeakMap();

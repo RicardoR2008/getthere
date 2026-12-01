@@ -13,11 +13,15 @@ object WidgetStore {
     }
 
     fun delete(ctx: Context, id: Int) {
-        prefs(ctx).edit().remove("cfg_$id").remove("ok_$id").apply()
+        prefs(ctx).edit().remove("cfg_$id").remove("ok_$id").remove("end_$id").apply()
     }
 
     fun lastOk(ctx: Context, id: Int): Long = prefs(ctx).getLong("ok_$id", 0L)
     fun markOk(ctx: Context, id: Int, at: Long) = prefs(ctx).edit().putLong("ok_$id", at).apply()
+
+    /** When the countdown on a widget reaches zero (epoch ms), 0 when none is ticking. Kept across app restarts. */
+    fun countdownEnd(ctx: Context, id: Int): Long = prefs(ctx).getLong("end_$id", 0L)
+    fun setCountdownEnd(ctx: Context, id: Int, at: Long) = prefs(ctx).edit().putLong("end_$id", at).apply()
 
     /** After you tap refresh, update every ~20 s for a few minutes (you're probably watching). */
     fun burstUntil(ctx: Context): Long = prefs(ctx).getLong("burst", 0L)

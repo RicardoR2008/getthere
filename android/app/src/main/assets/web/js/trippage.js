@@ -1,6 +1,6 @@
 // The Trip page: from an address (or your location, a station, a stop) to another, the ways to get there by 'L' and
-// bus, each step of the one you pick (with live times for your first ride), the route on the map, and saved trips
-// with your own note ("Trip from work to home") that the widgets can use too.
+// bus, each step of the one you pick (with live times for your first ride), the route on the map, and saved routes
+// with your own note ("Trip from work to home") that a widget can be made from.
 
 import { app } from './app.js';
 import { store } from './store.js';
@@ -9,10 +9,10 @@ import { $, esc, icon, clock, minsUntil, toast, openExternal } from './ui.js';
 import { lineColor } from './map.js';
 import { arrivalsFromTrains } from './feeds.js';
 import { PlaceField } from './places.js';
-import { planTrip, durationText, walkText, firstCtaRide, isChange, TRANSITOUS_SOURCES } from './trip.js';
+import { planTrip, durationText, walkText, firstCtaRide, isChange, compactRoute, routeText, TRANSITOUS_SOURCES } from './trip.js';
 import { chip as chipOf, cardHtml } from './tripview.js';
 
-const state = { when: 'now', results: null, error: null, loading: false, open: -1, live: '', token: 0 };
+const state = { when: 'now', results: null, error: null, loading: false, open: -1, live: '', token: 0, missing: '' };
 let from, to;
 
 const near = () => app.me || (() => { const c = app.tmap.map.getCenter(); return { lat: c.lat, lon: c.lng }; })();
@@ -46,11 +46,11 @@ export function detailHtml(it, { actions = true } = {}) {
   return `<div class="itin-top big"><span class="dur">${durationText(it.seconds)}</span><span class="clock">${clock(it.start)}&ndash;${clock(it.end)}</span></div>
     <ol class="legs">${it.legs.map((l, i) => legItem(l, i, it.legs)).join('')}</ol>
     ${it.later.length ? `<p class="sh-note">The same way also leaves at ${it.later.slice(0, 3).map(clock).join(', ')}.</p>` : ''}
-    ${actions ? `<div class="sh-row"><button class="btn primary" data-act="trip-map">${icon('map')}Show on map</button><button class="btn" data-act="trip-save">${icon('star')}Save trip</button></div>
+    ${actions ? `<div class="sh-row"><button class="btn primary" data-act="trip-map">${icon('map')}Show on map</button><button class="btn" data-act="trip-save">${icon('star')}Save route</button></div>
     <div class="trip-save" id="trip-save" hidden>
       <label class="pf-label" for="trip-note">Note</label>
       <div class="pf-row"><div class="pf-box"><input id="trip-note" maxlength="60" placeholder="Trip from work to home" autocomplete="off"></div><button class="btn primary small" data-act="trip-save-ok">Save</button></div>
-      <p class="sh-note">Saved trips are on the Saved tab, and a widget's setup can start from one.</p>
+      <p class="sh-note">Saved routes are on the Saved tab, and a new widget can be set up from one in a tap.</p>
     </div>` : ''}`;
 }
 
@@ -88,28 +88,38 @@ function render() {
     out.innerHTML = `<button class="linkish" data-act="trip-back">${icon('back')}All routes</button><div class="trip-detail">${detailHtml(state.results[state.open])}</div>${credit}`;
     return;
   }
-  out.innerHTML = `<h3 class="trip-h">Routes</h3>${state.results.map(card).join('')}${credit}`;
+  const missing = state.missing ? `<p class="trip-hint">Your saved route, ${esc(state.missing)}, isn't among the routes for this time.</p>` : '';
+  out.innerHTML = `<h3 class="trip-h">Routes</h3>${missing}${state.results.map(card).join('')}${credit}`;
 }
+
+/** What a saved route or trip says under its note: its rides, or (saved before routes could be) its two ends. */
+export const savedText = t => (t.route ? routeText(t.route) : `${t.from.label} to ${t.to.label}`);
 
 function savedHtml() {
   const trips = store.get().trips;
-  if (!trips.length) return `<p class="trip-hint">Start typing an address, a place, an 'L' station or a bus stop. Your saved trips will show here.</p>`;
-  return `<h3 class="trip-h">Saved trips</h3>${trips.map(t => `<button class="res" data-act="trip-load" data-id="${t.id}">${icon('star')}<span class="grow"><span class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</span><span class="s">${esc(t.from.label)} to ${esc(t.to.label)}</span></span>${icon('chev')}</button>`).join('')}`;
+  if (!trips.length) return `<p class="trip-hint">Start typing an address, a place, an 'L' station or a bus stop. Routes you save will show here.</p>`;
+  return `<h3 class="trip-h">Saved routes</h3>${trips.map(t => `<button class="res" data-act="trip-load" data-id="${t.id}">${icon('star')}<span class="grow"><span class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</span><span class="s">${esc(savedText(t))}</span></span>${icon('chev')}</button>`).join('')}`;
 }
 
 // ---- actions -----------------------------------------------------------------------------------------------------
-async function go() {
+/** Plans the trip in the From and To fields. Given a saved route, opens that route straight away if it's running. */
+async function go(saved = null) {
   const a = from.place, b = to.place;
   if (!a || !b) { toast(!a ? 'Pick where you start from the list' : 'Pick where you are going from the list'); (!a ? $('#trip-from') : $('#trip-to')).focus(); return; }
   const t = $('#trip-time').value;
   const opts = state.when === 'now' || !t ? {} : { time: new Date(t).getTime(), arriveBy: state.when === 'arrive' };
   const token = ++state.token;
-  Object.assign(state, { loading: true, error: null, results: null, open: -1, live: '' });
+  Object.assign(state, { loading: true, error: null, results: null, open: -1, live: '', missing: '' });
   render();
   try {
     const res = await planTrip(a, b, opts, app.data);
     if (token !== state.token) return;
     Object.assign(state, { loading: false, results: res });
+    if (saved && saved.route) {
+      const i = res.findIndex(x => x.key === saved.route.key);
+      if (i >= 0) { openRoute(i); return; }
+      state.missing = routeText(saved.route);
+    }
   } catch (e) {
     if (token !== state.token) return;
     Object.assign(state, { loading: false, error: e && e.kind === 'network' ? 'Can\'t reach the trip planner right now. Check your connection and try again.' : 'The trip planner sent something unexpected. Try again in a moment.' });
@@ -126,22 +136,24 @@ async function openRoute(i) {
   if (state.open === i && state.results && state.results[i] === it) { state.live = text; const el = $('#trip-live'); if (el) el.textContent = text; }
 }
 
-function saveTrip() {
+/** Saves the open route with its two ends and your note. Saving the same route again replaces it (new note). */
+function saveRoute() {
   const it = state.results && state.results[state.open];
   if (!it) return;
   const note = $('#trip-note').value.trim();
   const keep = p => ({ kind: p.kind, label: p.label, lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), id: p.id });
-  const trip = { id: Date.now(), note, from: keep(from.place), to: keep(to.place) };
-  store.set({ trips: [trip, ...store.get().trips].slice(0, 30) });
+  const saved = { id: Date.now(), note, from: keep(from.place), to: keep(to.place), route: compactRoute(it) };
+  const same = t => t.route && t.route.key === saved.route.key && t.from.label === saved.from.label && t.to.label === saved.to.label;
+  store.set({ trips: [saved, ...store.get().trips.filter(t => !same(t))].slice(0, 30) });
   $('#trip-save').hidden = true;
-  toast('Trip saved');
+  toast('Route saved');
 }
 
 export function loadTrip(id) {
   const t = store.get().trips.find(x => x.id === +id);
   if (!t) return;
   from.set(t.from); to.set(t.to);
-  go();
+  go(t);
 }
 
 /** "Directions to here" from a station or stop sheet: start from your location when it's known. */
@@ -184,7 +196,7 @@ export function initTripPage() {
       onChange();
     });
   }
-  $('#trip-go').addEventListener('click', go);
+  $('#trip-go').addEventListener('click', () => go());
   $('#trip-out').addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -197,9 +209,9 @@ export function initTripPage() {
     else if (act === 'trip-save') {
       $('#trip-save').hidden = false;
       $('#trip-note').focus();
-      $('#trip-note').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveTrip(); $('#trip-note').blur(); } };
+      $('#trip-note').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); saveRoute(); $('#trip-note').blur(); } };
     }
-    else if (act === 'trip-save-ok') saveTrip();
+    else if (act === 'trip-save-ok') saveRoute();
     else if (act === 'trip-load') loadTrip(el.dataset.id);
     else if (act === 'ext') openExternal(el.dataset.url);
   });

@@ -51,15 +51,15 @@ object WidgetViews {
         // widget it stays one line and ends in "…", so the track isn't squeezed.
         val lines = if (hDp >= 170 && !headerFits(ctx, cfg, wDp)) 2 else 1
         if (lines == 2) rv.setInt(R.id.toward, "setMaxLines", 2)
-        val list = data?.arrivals.orEmpty()
+        val list = data?.upcoming(now).orEmpty()
         val trackW = (wDp - 28).coerceAtLeast(140)
         val trackH = (hDp - 102 - (lines - 1) * 18).coerceIn(44, 130)
         rv.setImageViewBitmap(R.id.track, track(ctx, cfg, list, now, dark, trackW, trackH, compact = false))
         rv.setContentDescription(R.id.track, describe(cfg, list, now))
         bigTime(rv, list.firstOrNull(), now, theme)
-        rv.setTextViewText(R.id.then, statusOr(data, cfg) ?: Texts.then(list, now))
+        rv.setTextViewText(R.id.then, statusOr(data, cfg, list) ?: Texts.then(list, now))
         rv.setTextColor(R.id.then, theme.sub)
-        rv.setTextViewText(R.id.away, if (statusOr(data, cfg) == null) Texts.away(list.firstOrNull(), cfg) else "")
+        rv.setTextViewText(R.id.away, if (statusOr(data, cfg, list) == null) Texts.away(list.firstOrNull(), cfg) else "")
         rv.setTextColor(R.id.away, theme.sub)
         clicks(ctx, rv, id, cfg)
         return rv
@@ -70,11 +70,11 @@ object WidgetViews {
         val theme = Theme(dark)
         val rv = RemoteViews(ctx.packageName, R.layout.widget_countdown)
         header(rv, cfg, theme, dark, WidgetType.COUNTDOWN)
-        val list = data?.arrivals.orEmpty()
+        val list = data?.upcoming(now).orEmpty()
         rv.setImageViewBitmap(R.id.track, track(ctx, cfg, list, now, dark, (wDp - 24).coerceAtLeast(90), 26, compact = true))
         rv.setContentDescription(R.id.track, describe(cfg, list, now))
         bigTime(rv, list.firstOrNull(), now, theme)
-        rv.setTextViewText(R.id.away, statusOr(data, cfg) ?: Texts.away(list.firstOrNull(), cfg).ifEmpty { Texts.then(list, now) })
+        rv.setTextViewText(R.id.away, statusOr(data, cfg, list) ?: Texts.away(list.firstOrNull(), cfg).ifEmpty { Texts.then(list, now) })
         rv.setTextColor(R.id.away, theme.sub)
         clicks(ctx, rv, id, cfg)
         return rv
@@ -125,7 +125,7 @@ object WidgetViews {
     /** The big countdown: a ticking clock while it's minutes away, "Due" when it's here. */
     private fun bigTime(rv: RemoteViews, next: Approach?, now: Long, theme: Theme) {
         val eta = next?.eta
-        if (next == null || eta == null || next.due || eta - now < 40_000) {
+        if (next == null || eta == null || next.due || eta - now < Countdown.DUE_WITHIN) {
             rv.setViewVisibility(R.id.countdown, View.GONE)
             rv.setViewVisibility(R.id.big, View.VISIBLE)
             rv.setTextViewText(R.id.big, if (next == null || eta == null) "—" else "Due")
@@ -140,10 +140,10 @@ object WidgetViews {
     }
 
     /** A problem worth showing instead of times (no key, key refused, CTA unreachable, nothing coming). */
-    private fun statusOr(data: WidgetData?, cfg: WidgetConfig): String? = when {
+    private fun statusOr(data: WidgetData?, cfg: WidgetConfig, list: List<Approach>): String? = when {
         data == null -> "Updating…"
         data.error != null -> data.error
-        data.arrivals.isEmpty() -> if (cfg.isTrain) "No trains coming this way right now" else "No buses predicted in the next 30 min"
+        list.isEmpty() -> if (cfg.isTrain) "No trains coming this way right now" else "No buses predicted in the next 30 min"
         else -> null
     }
 

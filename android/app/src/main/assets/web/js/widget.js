@@ -4,7 +4,7 @@
 import { loadStatic, search, nearbyStations, nearbyStops, LINE_NAMES, DIR_NAMES } from './data.js';
 import { $, esc, icon, fmtDist, toast, inkOn } from './ui.js';
 import { PlaceField } from './places.js';
-import { planTrip, firstCtaRide, stationsAhead, TRANSITOUS_SOURCES } from './trip.js';
+import { planTrip, firstCtaRide, stationsAhead, routeText, ctaRides, TRANSITOUS_SOURCES } from './trip.js';
 import { cardHtml, chip as chipOf } from './tripview.js';
 
 const W = window.GetThereWidget || null;
@@ -288,17 +288,21 @@ const credit = `<p class="trip-credit">Routes and addresses by <a class="linkish
 
 function renderSavedTrips() {
   const trips = appState().trips || [];
-  $('#saved-trips').innerHTML = trips.length ? `<div class="row-label">Your saved trips</div><div class="list">${trips.slice(0, 6).map(t => `<button class="opt" data-trip="${t.id}">
-    <span class="ico">${icon('star')}</span><span class="grow"><div class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</div><div class="s">${esc(t.from.label)} to ${esc(t.to.label)}</div></span></button>`).join('')}</div>` : '';
+  const text = t => (t.route ? routeText(t.route) : `${t.from.label} to ${t.to.label}`);
+  $('#saved-trips').innerHTML = trips.length ? `<div class="row-label">Your saved routes</div><div class="list">${trips.slice(0, 8).map(t => `<button class="opt" data-trip="${t.id}">
+    <span class="ico">${icon('star')}</span><span class="grow"><div class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</div><div class="s">${esc(text(t))}</div></span></button>`).join('')}</div>` : '';
   for (const b of document.querySelectorAll('#saved-trips .opt')) {
-    b.onclick = () => {
-      const t = trips.find(x => String(x.id) === b.dataset.trip);
-      if (!t) return;
-      tripFrom.set(t.from); tripTo.set(t.to);
-      if (t.note && !state.note.trim()) { state.note = t.note; $('#note').value = t.note; }
-      findRoutes();
-    };
+    b.onclick = () => { const t = trips.find(x => String(x.id) === b.dataset.trip); if (t) useSaved(t); };
   }
+}
+
+/** A saved route makes the widget in one tap (its ride, where you get on and off, its note). A trip saved without
+ *  a route looks its routes up again. */
+function useSaved(t) {
+  tripFrom.set(t.from); tripTo.set(t.to);
+  if (t.note && !state.note.trim()) { state.note = t.note; $('#note').value = t.note; }
+  const rides = ctaRides(t.route);
+  if (rides.length) chooseRide(rides); else findRoutes();
 }
 
 async function findRoutes() {
@@ -318,13 +322,16 @@ async function findRoutes() {
   for (const el of out.querySelectorAll('[data-act="route"]')) el.onclick = () => chooseRoute(+el.dataset.i);
 }
 
-function chooseRoute(i) {
-  const rides = routes[i].legs.filter(l => l.kind === 'train' || l.kind === 'bus');
+const chooseRoute = i => chooseRide(routes[i].legs.filter(l => l.kind === 'train' || l.kind === 'bus'));
+
+/** One ride goes straight onto the widget; with a change on the way, you say which ride it shows. */
+function chooseRide(rides) {
   if (rides.length === 1) { applyRide(rides[0]); return; }
   const out = $('#t-out');
   out.innerHTML = `<div class="row-label">Which ride should the widget show?</div><div class="list">${rides.map((r, k) => `<button class="opt" data-ride="${k}">${chip(r)}
     <span class="grow"><div class="t">${r.headsign ? `to ${esc(r.headsign)}` : esc(r.name)}</div><div class="s">${esc(r.from.name || '')} to ${esc(r.to.name || '')}</div></span></button>`).join('')}</div>`;
   for (const el of out.querySelectorAll('[data-ride]')) el.onclick = () => applyRide(rides[+el.dataset.ride]);
+  reveal(out);
 }
 
 /** Fills the steps below from one ride of the trip: train or bus, where you get on, which way, where you get off. */

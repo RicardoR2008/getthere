@@ -89,4 +89,45 @@ data class Approach(
 }
 
 /** What a refresh produced for one widget. */
-data class WidgetData(val arrivals: List<Approach>, val fetchedAt: Long, val error: String? = null)
+data class WidgetData(val arrivals: List<Approach>, val fetchedAt: Long, val error: String? = null) {
+    /**
+     * What is still to come at [now]. Drawn again later from the same reply (offline, or the moment a countdown
+     * turns to "Due"), the trains and buses that have come and gone since are left out.
+     */
+    fun upcoming(now: Long): List<Approach> {
+        if (now - fetchedAt < 5_000) return arrivals
+        return arrivals.filter { a -> a.eta?.let { it > now - GONE_AFTER } ?: (now - fetchedAt < 120_000) }
+    }
+
+    companion object {
+        /** This long after its time, a train or bus has been and gone. */
+        const val GONE_AFTER = 30_000L
+    }
+}
+
+/**
+ * The big countdown on both widgets. It ticks by itself on the home screen, and Android's clock would happily count
+ * on below zero ("−0:12") if nothing redrew the widget in time; these say when the widget timer has to be back.
+ */
+object Countdown {
+    /** Within this long of its time, a train or bus shows "Due" instead of a ticking clock. */
+    const val DUE_WITHIN = 40_000L
+
+    /** When the countdown for [list] reaches zero, or null when none is ticking ("Due", or nothing coming). */
+    fun end(list: List<Approach>, now: Long): Long? {
+        val next = list.firstOrNull() ?: return null
+        val eta = next.eta ?: return null
+        return if (next.due || eta - now < DUE_WITHIN) null else eta
+    }
+
+    /**
+     * How long the widget timer may wait before the countdown ending at [end] needs it: back by the time it turns to
+     * "Due". Android may deliver the timer's (inexact) alarm up to 3/4 of its delay late, so it is booked early
+     * enough to land before zero even then. Never under 5 s, which Android delivers on time.
+     */
+    fun wait(end: Long, now: Long): Long {
+        val toDue = end - DUE_WITHIN - now
+        val safe = ((end - now - 2_000) / 1.75).toLong()
+        return maxOf(5_000L, minOf(toDue, safe))
+    }
+}

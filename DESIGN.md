@@ -140,6 +140,9 @@ a real hole and stops the line at the ring's edge.
   and when the first ride leaves.
 - **A route's steps** hang on a vertical line in each ride's colour, dotted for walking, like the stop list in a
   vehicle's panel. The first CTA ride shows live times when CTA has them.
+- **Saved routes** keep the route you picked (its rides, stations and stops, not its map line or clock times),
+  with your note as the title and the rides in words under it ("Brown Line, then Red Line, Quincy to Addison").
+  Opening one plans again and goes straight to that route; in widget setup, one tap fills every step.
 - **Credit**: "Routes and addresses by Transitous", with a link to its sources, wherever routes are shown.
 - **Icons**: directions (a road-sign diamond with a turn arrow; filled when its tab is selected), walk, swap. None of
   them looks like the logo.

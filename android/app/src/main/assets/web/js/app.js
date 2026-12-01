@@ -1,7 +1,7 @@
 // Shared state. main.js fills it in and adds `actions`; screens read it. Kept in its own module so the
 // screens never import main.js (no import cycles).
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 export const app = {
   data: null,           // bundled lines, stations, routes, stops (data.js)

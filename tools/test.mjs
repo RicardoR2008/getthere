@@ -291,6 +291,28 @@ test('trip: bus itineraries carry Bus Tracker stop ids and route numbers; change
   assert.ok(its.every(i => i.walkMeters >= 0 && i.transfers === i.legs.filter(l => l.kind !== 'walk').length - 1));
 });
 
+test('trip: a saved route keeps its rides (stations, stops, line) without the map line, and reads plainly', () => {
+  const rail = T.normalizePlan(fixture('transitous-plan-rail.json'));
+  const red = rail.find(i => T.firstCtaRide(i).route === 'red');
+  const saved = JSON.parse(JSON.stringify(T.compactRoute(red))); // as it comes back from storage
+  assert.equal(saved.key, red.key, 'finds the same route when planned again');
+  assert.ok(JSON.stringify(saved).length < 2500, 'small enough to keep thirty of');
+  assert.ok(saved.legs.every(l => !('geometry' in l)));
+  const rides = T.ctaRides(saved);
+  assert.equal(rides.length, 1);
+  assert.deepEqual([rides[0].kind, rides[0].route, rides[0].from.station, rides[0].to.station, rides[0].headsign], ['train', 'red', 41660, 41320, 'Howard']);
+  assert.match(T.routeText(saved), /^Red Line, [^()]+ to [^()]+$/);
+
+  const bus = T.normalizePlan(fixture('transitous-plan-bus.json'));
+  const multi = T.compactRoute(bus.find(i => i.transfers >= 1));
+  const busRides = T.ctaRides(multi);
+  assert.ok(busRides.length >= 2, 'every CTA ride of a route with a change can be picked for the widget');
+  for (const r of busRides) assert.ok(r.kind === 'bus' ? typeof r.from.stop === 'number' && typeof r.to.stop === 'number' : r.from.station > 0);
+  assert.match(T.routeText(multi), /, then /);
+  assert.equal(T.routeText({ legs: [{ kind: 'walk', from: {}, to: {} }] }), 'Walk the whole way');
+  assert.deepEqual(T.ctaRides(undefined), [], 'a trip saved before routes could be saved has none');
+});
+
 test('trip: address results drop far-away matches and fold one building into one result', () => {
   const list = T.normalizePlaces(fixture('transitous-geocode.json'), { lat: 41.88, lon: -87.63 });
   assert.ok(list.length >= 1);

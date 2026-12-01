@@ -13,7 +13,8 @@ const DEFAULTS = {
   busNearby: true,        // buses on every route crossing the map when zoomed in
   busRoutes: [],          // pinned routes, always shown
   saved: [],              // [{kind: 'station'|'stop', id}]
-  trips: [],              // saved trips, newest first: [{id, note, from: {kind, label, lat, lon, id?}, to: {...}}]
+  trips: [],              // saved routes, newest first: [{id, note, from: {kind, label, lat, lon, id?}, to: {...},
+                          //   route: {key, seconds, legs} (trip.js compactRoute; absent on trips saved before 1.4)}]
   view: null,             // {lng, lat, zoom}
   tipBusKey: true,        // show the "add a bus key" tip
 };

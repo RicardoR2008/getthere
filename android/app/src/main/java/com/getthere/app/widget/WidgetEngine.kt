@@ -17,6 +17,7 @@ import com.getthere.app.Http
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +28,8 @@ import java.util.concurrent.TimeUnit
  * its refresh button), so you watch the train creep towards your stop; the countdown in between ticks by itself.
  * The timer is a non-waking alarm: with the screen off nothing runs, and the overdue refresh fires the moment
  * the phone wakes up. One request per line (trains) or per 10 stops (buses) covers all widgets.
+ * The countdown can't stop itself at zero, so the timer also comes back as a countdown is about to turn to "Due"
+ * (see [Countdown]), and a countdown found run out is redrawn before anything is fetched.
  */
 object WidgetEngine {
     const val ACTION_TICK = "com.getthere.app.action.WIDGET_TICK"
@@ -66,6 +69,9 @@ object WidgetEngine {
         }
     }
 
+    /** The last good reply for each widget, to redraw from while offline or the moment a countdown turns to "Due". */
+    private val lastGood = ConcurrentHashMap<Int, WidgetData>()
+
     /** Fetches and redraws [only] these widgets (all when null). Call off the main thread. */
     fun refresh(ctx: Context, only: Collection<Int>? = null) {
         val mgr = AppWidgetManager.getInstance(ctx)
@@ -77,20 +83,43 @@ object WidgetEngine {
             if (cfg == null) mgr.updateAppWidget(id, WidgetViews.needsSetup(ctx, id)) else configured += Triple(id, type, cfg)
         }
         if (configured.isEmpty()) return
+        // A countdown that is about to run out (time for "Due", or the phone slept past it) is redrawn at once from
+        // the last reply, so it never counts on below zero while the new times load.
+        for ((id, type, cfg) in configured) {
+            val end = WidgetStore.countdownEnd(ctx, id)
+            if (end == 0L || end - Countdown.DUE_WITHIN > now) continue
+            val cached = lastGood[id]
+            if (cached != null) draw(ctx, mgr, id, type, cfg, cached)
+            else if (end <= now + 2_000) draw(ctx, mgr, id, type, cfg, null) // "Updating…" rather than "−0:12"
+        }
         val results = fetch(ctx, configured.map { it.third }, now)
         for ((id, type, cfg) in configured) {
-            val data = results[cfg]
+            var data = results[cfg]
             if (data != null && data.error == null) {
                 WidgetStore.markOk(ctx, id, now)
+                lastGood[id] = data
             } else if (data?.error == NO_NETWORK && now - WidgetStore.lastOk(ctx, id) < 10 * 60_000L) {
-                continue // keep showing the last good picture; its countdown keeps running
+                // offline for a moment: keep to the last good times (the ones gone by drop off) instead of a message
+                val cached = lastGood[id]
+                if (cached != null) data = cached
+                else if (WidgetStore.countdownEnd(ctx, id).let { it == 0L || it > System.currentTimeMillis() + 2_000 }) continue
             }
-            val (w, h) = WidgetViews.sizeDp(mgr, id, type)
-            try {
-                mgr.updateAppWidget(id, WidgetViews.build(ctx, id, type, cfg, data, now, w, h))
-            } catch (t: Throwable) {
-                Log.w(TAG, "could not update widget $id", t)
-            }
+            draw(ctx, mgr, id, type, cfg, data)
+        }
+    }
+
+    /** Draws one widget as of now and notes when its countdown reaches zero, for [schedule]. */
+    private fun draw(ctx: Context, mgr: AppWidgetManager, id: Int, type: WidgetType, cfg: WidgetConfig, data: WidgetData?) {
+        val now = System.currentTimeMillis()
+        val (w, h) = WidgetViews.sizeDp(mgr, id, type)
+        try {
+            mgr.updateAppWidget(id, WidgetViews.build(ctx, id, type, cfg, data, now, w, h))
+            val end = Countdown.end(data?.upcoming(now).orEmpty(), now)
+            WidgetStore.setCountdownEnd(ctx, id, end ?: 0L)
+            val from = when { data == null -> "updating"; now - data.fetchedAt > 5_000 -> "last reply"; else -> "new reply" }
+            Log.d(TAG, "widget $id drawn from $from: ${if (end == null) "no countdown" else "countdown reaches zero in ${(end - now) / 1000} s"}")
+        } catch (t: Throwable) {
+            Log.w(TAG, "could not update widget $id", t)
         }
     }
 
@@ -178,16 +207,26 @@ object WidgetEngine {
     fun schedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = tickIntent(ctx)
-        if (ids(ctx).isEmpty()) {
+        val ids = ids(ctx)
+        if (ids.isEmpty()) {
             am.cancel(pi)
             return
         }
         val interactive = ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true
-        val delay = when {
+        val now = System.currentTimeMillis()
+        var delay = when {
             !interactive -> 15_000L // asleep: due again soon, so it fires as soon as the screen comes on
-            WidgetStore.burstUntil(ctx) > System.currentTimeMillis() -> 20_000L
+            WidgetStore.burstUntil(ctx) > now -> 20_000L
             else -> 60_000L
         }
+        if (interactive) {
+            // back in time to turn the next countdown to "Due" before it could reach zero
+            for (id in ids.keys) {
+                val end = WidgetStore.countdownEnd(ctx, id)
+                if (end != 0L) delay = minOf(delay, Countdown.wait(end, now))
+            }
+        }
+        Log.d(TAG, "next refresh in ${delay / 1000} s")
         am.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + delay, pi)
     }
 

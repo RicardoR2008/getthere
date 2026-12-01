@@ -8,7 +8,7 @@ import { $, $$, esc, icon, fmtDist, minsUntil, ago, inkOn } from './ui.js';
 import { LINE_IDS, LINE_NAMES, DIR_NAMES, nearbyStations, nearbyStops, search } from './data.js';
 import { lineColor } from './map.js';
 import { loadText, arrivalsFromTrains } from './feeds.js';
-import { showTripPage, loadTrip, tripTo, tripBack } from './trippage.js';
+import { showTripPage, loadTrip, tripTo, tripBack, savedText } from './trippage.js';
 
 // ---- little pieces ----------------------------------------------------------------------------------------------
 const lineInk = id => inkOn(lineColor(app.data, id, app.theme));
@@ -462,10 +462,10 @@ async function loadPage() {
     const items = s.saved.map(x => (x.kind === 'station' ? app.data.stations.get(x.id) : app.data.stops.get(x.id))).filter(Boolean);
     const pins = s.busRoutes;
     const trips = s.trips;
-    const tripHtml = trips.length ? `<h3>Trips</h3>${trips.map(t => `<div class="trip-row"><button class="res" data-act="trip-load" data-id="${t.id}"><span class="res-ico">${icon('trip')}</span><span class="grow"><div class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</div><div class="s">${esc(t.from.label)} to ${esc(t.to.label)}</div></span></button><button class="icon-btn" data-act="trip-remove" data-id="${t.id}" aria-label="Remove trip ${esc(t.note || t.to.label)}">${icon('x')}</button></div>`).join('')}` : '';
+    const tripHtml = trips.length ? `<h3>Routes</h3>${trips.map(t => `<div class="trip-row"><button class="res" data-act="trip-load" data-id="${t.id}"><span class="res-ico">${icon('trip')}</span><span class="grow"><div class="t">${esc(t.note || `${t.from.label} to ${t.to.label}`)}</div><div class="s">${esc(savedText(t))}</div></span></button><button class="icon-btn" data-act="trip-remove" data-id="${t.id}" aria-label="Remove route ${esc(t.note || t.to.label)}">${icon('x')}</button></div>`).join('')}` : '';
     const draw = res => {
       if (!items.length && !pins.length && !trips.length) {
-        body.innerHTML = `<div class="empty-state">${icon('scene-saved', 'scene')}<h2>Your stops go here</h2><p>Star a station or bus stop, or save a trip, and it shows up on this page.</p><button class="btn primary" data-act="tab" data-tab="nearby">${icon('pin')}Find stops nearby</button></div>`;
+        body.innerHTML = `<div class="empty-state">${icon('scene-saved', 'scene')}<h2>Your stops go here</h2><p>Star a station or bus stop, or save a route, and it shows up on this page.</p><button class="btn primary" data-act="tab" data-tab="nearby">${icon('pin')}Find stops nearby</button></div>`;
         return;
       }
       const cards = items.map(it => placeCard(it, app.me ? distTo(it) : null, arrivalsFor(it, res && res.get(`${it.kind}:${it.id}`)))).join('');
@@ -636,7 +636,7 @@ async function onAction(el) {
     case 'busNearby': store.set({ busNearby: !store.get().busNearby }); A.busesChanged(); refreshSheet(); break;
     case 'addRoute': startRouteSearch(); break;
     case 'trip-load': showTab('trip'); loadTrip(id); break;
-    case 'trip-remove': store.removeTrip(id); ui.toast('Trip removed'); loadPage(); break;
+    case 'trip-remove': store.removeTrip(id); ui.toast('Route removed'); loadPage(); break;
     case 'trip-to': {
       const p = el.dataset.kind === 'station' ? app.data.stations.get(+id) : app.data.stops.get(+id);
       if (!p) break;

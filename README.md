@@ -4,7 +4,7 @@ GetThere puts your train or bus on your home screen: a widget draws your line ru
 
 It's also a full live map of Chicago where every 'L' train and CTA bus moves as it runs (open the GetThere app).
 
-`GetThere.apk` is the installable app; `build-apk.ps1` writes it into this folder (it isn't kept in the Git repository, see *Rebuilding the APK*). **Version 1.3.0** adds trip planning: type where you start and where you're going (an address, a place, a station or a stop) and choose from the train and bus routes, like Google Maps; save a trip with your own note ("Trip from work to home"). Widgets can now be set up from a trip, with the station you get on, the station you get off, and your note shown on the widget. Version 1.2.0 was a redesign: a "platform sign" look (black and white like a CTA sign, colour only for the lines, times in Big Shoulders, the typeface made for Chicago), larger touch targets, clearer text contrast, and a new app icon. Everything else works as in 1.1.0; it installs over it and keeps your keys, saved stops and widgets.
+`GetThere.apk` is the installable app; `build-apk.ps1` writes it into this folder (it isn't kept in the Git repository, see *Rebuilding the APK*). **Version 1.4.0** saves the route you pick, not just where you start and end, and a widget can be made from a saved route in one tap; a widget's countdown also no longer runs on below zero ("−0:12") when a train is due. Version 1.3.0 added trip planning: type where you start and where you're going (an address, a place, a station or a stop) and choose from the train and bus routes, like Google Maps; save a trip with your own note ("Trip from work to home"). Widgets can now be set up from a trip, with the station you get on, the station you get off, and your note shown on the widget. Version 1.2.0 was a redesign: a "platform sign" look (black and white like a CTA sign, colour only for the lines, times in Big Shoulders, the typeface made for Chicago), larger touch targets, clearer text contrast, and a new app icon. Everything else works as in 1.1.0; it installs over it and keeps your keys, saved stops and widgets.
 
 ## The widgets
 
@@ -17,7 +17,7 @@ Both work for **'L' trains** and **buses** (buses need your Bus Tracker key, see
 
 **Add one:** touch and hold an empty spot on your home screen → **Widgets** → **GetThere** → drag *Train approaching* or *Countdown* onto the screen. The setup screen opens:
 
-1. **Start from a trip** (optional): type where you start and where you're going, or tap a saved trip, then pick the route you take. The next steps fill themselves in.
+1. **Start from a route** (optional): tap a route you saved in the Trip tab and the next steps fill themselves in (for a route with a change, you pick which ride the widget shows). Or type where you start and where you're going and pick the route you take.
 2. **Train or bus.**
 3. **Where you get on:** search ("Belmont", "Clark & Diversey"), tap **Stops near me**, or pick one you starred in the GetThere map.
 4. **Which way you're going:** e.g. *Red Line to Howard* (comes in from Fullerton) or, for the 22 bus, *Northbound to Howard*.
@@ -27,7 +27,7 @@ Both work for **'L' trains** and **buses** (buses need your Bus Tracker key, see
 
 On the phone the setup screen shows a live preview of the widget with real CTA data before you add it, at the size it will have on your home screen. To change a widget later, touch and hold it → **Edit** (Android 12+), or remove it and add it again. Want both directions? Add two widgets.
 
-**How fresh it is:** while your screen is on, widgets refresh about once a minute; tap the refresh arrow (top right of a widget) and it refreshes now, then every ~20 seconds for 3 minutes. The countdown ticks by itself in between. With the screen off nothing runs, and the widget catches up the moment you turn the screen on. CTA itself only reports a train's position about every 20 seconds and a bus's about every 30.
+**How fresh it is:** while your screen is on, widgets refresh about once a minute; tap the refresh arrow (top right of a widget) and it refreshes now, then every ~20 seconds for 3 minutes. The countdown ticks by itself in between; the widget also refreshes just before it would reach zero, so it turns to "Due" instead of counting below zero. With the screen off nothing runs, and the widget catches up the moment you turn the screen on (a countdown that ran out meanwhile is redrawn first, from the last times it had). CTA itself only reports a train's position about every 20 seconds and a bus's about every 30.
 
 ---
 
@@ -67,9 +67,9 @@ Both keys stay on your phone. The Bus Tracker key allows 100,000 requests a day,
 | Tap a **bus stop** (zoom in to see them) | Live arrivals for every route at that stop. The star saves it. |
 | **Layers** (stack button, or tap the *Live* status under the search bar) | Turn trains or any of the eight lines on/off. *Buses around you* shows every bus on the routes crossing the screen once you zoom in a little; *Pinned routes* are always shown, at any zoom. |
 | **Search** | Stations ("Clark/Lake"), bus routes ("22", "Ashland") and bus stops ("Clark & Diversey"). Picking a route pins it and shows its buses. |
-| **Trip** | From / To: an address ("233 S Wacker"), a place ("Wrigley Field"), an 'L' station, a bus stop or *Your location*. Leave now, depart at or arrive by a time. Each route shows its trains, buses and walking; tap one for every step, with live times for your first train or bus. **Show on map** draws it; **Save trip** keeps it with your note (on the Saved tab). Station and stop panels have a **Directions** button. |
+| **Trip** | From / To: an address ("233 S Wacker"), a place ("Wrigley Field"), an 'L' station, a bus stop or *Your location*. Leave now, depart at or arrive by a time. Each route shows its trains, buses and walking; tap one for every step, with live times for your first train or bus. **Show on map** draws it; **Save route** keeps that route with your note (on the Saved tab; tapping it later finds it again with today's times, and a widget can be made from it). Station and stop panels have a **Directions** button. |
 | **Nearby** | The closest 'L' stations and bus stops with their next arrivals: around you (tap *Use my location*) or around the middle of the map. |
-| **Saved** | Your starred stations and stops with live arrivals, plus your pinned routes. |
+| **Saved** | Your saved routes, your starred stations and stops with live arrivals, and your pinned bus routes. |
 | **Settings** (sliders button) | Dark / Light / Auto theme, your CTA keys, and where the data comes from. |
 
 The **Android back button** closes whatever is on top (search, a panel, a page) before leaving the app. While GetThere is in the background it stops asking CTA for updates.
@@ -122,7 +122,7 @@ Tests for the feed parsing, time zones, track geometry and vehicle motion:
 node --test tools/test.mjs
 ```
 
-Widget tests (which trains count as coming to your stop, how far away they are, bus key errors, reading what the setup screen saves). They also draw every widget as a picture: open `android/app/build/widget-previews/index.html` afterwards. They run in `android/` with `JAVA_HOME` set to a Java 17+ JDK:
+Widget tests (which trains count as coming to your stop, how far away they are, bus key errors, reading what the setup screen saves, and when the widget timer must be back so a countdown never shows time below zero). They also draw every widget as a picture: open `android/app/build/widget-previews/index.html` afterwards. They run in `android/` with `JAVA_HOME` set to a Java 17+ JDK:
 
 ```powershell
 .\gradlew.bat testReleaseUnitTest

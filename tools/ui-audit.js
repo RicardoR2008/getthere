@@ -382,7 +382,11 @@ function rows() {
     const ps = getComputedStyle(el.parentElement);
     const inner = el.parentElement.getBoundingClientRect().width - px(ps.paddingLeft) - px(ps.paddingRight) - px(ps.borderLeftWidth) - px(ps.borderRightWidth);
     const r = el.getBoundingClientRect();
-    if (r.width + 0.5 < inner) f.push(`${desc(el)} is ${Math.round(r.width)}px wide in a ${Math.round(inner)}px list`);
+    // a row sharing its line with a button (a saved route and its remove button) spans the line up to that button
+    const inLine = ps.display.includes('flex') && !ps.flexDirection.startsWith('column');
+    const sibs = inLine ? [...el.parentElement.children].filter(c => c !== el && isShown(c)) : [];
+    const taken = sibs.reduce((s, c) => s + c.getBoundingClientRect().width, 0) + sibs.length * (px(ps.columnGap) || 0);
+    if (r.width + taken + 0.5 < inner) f.push(`${desc(el)} is ${Math.round(r.width)}px wide in a ${Math.round(inner)}px list`);
   }
   return { checked, failures: f };
 }
